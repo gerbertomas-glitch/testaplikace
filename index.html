@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vizuální Analýza GMF v11.4</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    :root {
+      --primary-color:#34a853;
+      --secondary-color:#4285F4;
+      --background-color:#f1f3f4;
+      --text-color:#3c4043;
+      --card-bg-color:#ffffff;
+      --border-color:#dadce0;
+      --star-color:#fbbc04;
+      --danger-color:#d93025;
+      
+      /* Aktualizované barvy pro balíčky */
+      --color-mini: #f9bc15;
+      --color-basic: #4285f4;
+      --color-professional: #34a853;
+      --color-premium: #ee4036;
+    }
+
+    * { box-sizing: border-box; }
+    body { font-family: 'Poppins', sans-serif; background: var(--background-color); color: var(--text-color); margin: 0; padding: 20px; }
+    .app-container { max-width: 1100px; margin: 0 auto; display: grid; gap: 25px; }
+    h1, h2, h3 { color: #202124; font-weight: 600; }
+    h1 { text-align: center; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; margin-top: 0; }
+    h1 i { margin-right: 12px; color: var(--primary-color); }
+    h3 { font-size: 1.1em; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-top: 0; }
+    h3 i { margin-right: 10px; color: var(--primary-color); }
+    .card { background: var(--card-bg-color); border-radius: 8px; box-shadow: 0 1px 2px rgba(60,64,67,.3), 0 2px 6px 2px rgba(60,64,67,.15); padding: 25px; }
+    .hidden { display: none !important; }
+    .spinner { text-align: center; padding: 40px; }
+
+    .search-container { display: flex; gap: 10px; }
+    input[type="text"] { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 5px; font-size: 16px; }
+    input[type="text"]:focus { border-color: var(--primary-color); outline: none; box-shadow: 0 0 0 3px rgba(52,168,83,.2); }
+    .btn { background: var(--primary-color); color: #fff; padding: 10px 20px; border: none; border-radius: 5px; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+    .btn:hover { background: #2f9446; }
+    .btn:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-secondary { background: var(--secondary-color); }
+    .btn-secondary:hover { filter: brightness(0.9); }
+
+    .page {
+        opacity: 0;
+        transition: opacity 0.5s ease-in-out;
+    }
+    .page.visible {
+        opacity: 1;
+    }
+
+    .results-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+    .main-info, .visual-info { display: flex; flex-direction: column; gap: 20px; }
+    @media (max-width: 900px) { .results-layout { grid-template-columns: 1fr; } }
+
+    .widget { border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; }
+    .widget ul { list-style: none; padding: 0; margin: 0; }
+    .widget ul li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eee; }
+    .widget ul li:last-child { border-bottom: none; }
+    .widget ul li i { color: var(--secondary-color); width: 20px; text-align: center; margin-top: 4px; }
+
+    #verification-warning { background-color: #fbe9e7; border: 2px solid var(--danger-color); border-radius: 8px; padding: 20px; }
+    #verification-warning h2 { color: var(--danger-color); margin-top: 0; }
+    #verification-warning ul { padding-left: 20px; }
+    #verification-warning li { margin-bottom: 8px; }
+
+    .score-widget-content { display: flex; align-items: center; gap: 20px; }
+    .score-circle { position: relative; width: 120px; height: 120px; border-radius: 50%; background: conic-gradient(var(--primary-color) 0deg, #e9ecef 0deg); display: flex; justify-content: center; align-items: center; flex-shrink: 0; transition: background 1s ease-out; }
+    .score-circle::before { content: ''; position: absolute; width: 100px; height: 100px; background: #fff; border-radius: 50%; }
+    .score-value { position: relative; font-size: 2em; font-weight: 600; color: var(--primary-color); }
+    .score-details summary { cursor: pointer; font-weight: 500; }
+    .score-details ul { margin-top: 10px; font-size: 0.9em; list-style: none; padding: 0; }
+    .score-details li { color: #5f6368; padding: 4px 0; }
+    .score-details .fa-check-circle { color: var(--primary-color); }
+    .score-details .fa-times-circle { color: var(--danger-color); }
+    .score-details h4 { font-size: 1em; margin: 15px 0 5px 0; }
+
+    #manual-input-widget .manual-input-group { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    #manual-input-widget label { cursor: pointer; user-select: none; }
+    #manual-input-widget input[type="checkbox"] { width: 1.3em; height: 1.3em; cursor: pointer; }
+    #manual-input-widget hr { border: none; border-top: 1px solid var(--border-color); margin: 15px 0; }
+
+    #profile-header h2 { margin: 0 0 5px 0; font-size: 1.8em; }
+    .description-text { font-size: 0.9em; line-height: 1.6; color: #5f6368; margin-top: 10px; }
+    #profile-map, #street-view-panorama { width: 100%; height: 250px; border-radius: 8px; background-color: #e8eaed; }
+    
+    .photo-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; }
+    .photo-gallery img { width: 100%; height: 80px; object-fit: cover; border-radius: 6px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+    .photo-gallery img:hover { transform: scale(1.08); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+    .gallery-note { font-size: 0.8em; text-align: center; color: #5f6368; margin-top: 10px; }
+    
+    .review-card { margin-top: 15px; }
+    .review-author { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .rating-line { color: var(--star-color); }
+
+    .step-footer { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:20px; flex-wrap:wrap; }
+    .step-footer .muted { color:#5f6368; font-size:.95em; }
+
+    .competitors-header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .category-pill { background:#eef3fd; color:#1a73e8; padding:2px 8px; border-radius:12px; font-size:12px; }
+    .competitors-columns { display:grid; grid-template-columns: 1fr 1fr; gap:20px; }
+    @media (max-width: 900px) { .competitors-columns { grid-template-columns: 1fr; } }
+    .competitors-list { display:grid; gap:12px; }
+    .competitor-card { border:1px solid var(--border-color); border-radius:8px; padding:12px; position: relative; }
+    .comp-title { font-weight:600; display:flex; align-items:center; gap:8px;}
+    .comp-meta { font-size:.9em; color:#5f6368; display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+    .comp-controls { display:grid; grid-template-columns: 1fr 1fr; gap:8px 16px; margin-top:10px; }
+    .control { display:flex; align-items:center; gap:8px; }
+    .note { font-size:.85em; color:#5f6368; margin-top:8px; }
+    .delete-competitor-btn {
+        position: absolute; top: 8px; right: 8px; background: none; border: none;
+        color: #e57373; font-size: 1.5em; cursor: pointer; padding: 0; line-height: 1; transition: color 0.2s ease;
+    }
+    .delete-competitor-btn:hover { color: var(--danger-color); }
+
+    .rank-list { display:grid; gap: 12px; }
+    .rank-item { display:flex; flex-direction:column; gap:6px; }
+    .rank-head { display:flex; justify-content:space-between; gap:12px; font-size:.95em; }
+    .rank-bar { height:18px; background:#e9ecef; border-radius:999px; overflow:hidden; }
+    .rank-bar > span { 
+        display:block; height:100%; background: var(--secondary-color);
+        transition: width 0.8s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    .rank-bar.is-client > span { background:var(--primary-color); }
+    
+    #solution-content ul { list-style: none; padding-left: 0; }
+    #solution-content li {
+        background: #f8f9fa; border-left: 4px solid var(--border-color); padding: 15px;
+        margin-bottom: 10px; border-radius: 4px;
+    }
+     #solution-content h3 i { vertical-align: middle; }
+    
+    /* --- STYLY PRO CENOVOU NABÍDKU --- */
+    .offer-category { margin-bottom: 45px; }
+    .offer-category:last-child { margin-bottom: 0; }
+    h4.offer-subtitle {
+        font-size: 1.4em; color: #202124; border-bottom: 2px solid var(--primary-color);
+        padding-bottom: 8px; margin-bottom: 20px; font-weight: 600;
+    }
+    
+    .comparison-table-wrapper {
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+    .comparison-table {
+        display: grid;
+        grid-template-columns: minmax(200px, 1.5fr) repeat(4, minmax(140px, 1fr));
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .comparison-table > div {
+        padding: 12px 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.9em;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .comparison-table > div:nth-last-child(-n+5) {
+        border-bottom: none;
+    }
+     .table-header {
+        background-color: #f8f9fa;
+        font-weight: 700;
+        font-size: 1.1em !important;
+        color: #fff;
+        flex-direction: column;
+        line-height: 1.2;
+     }
+     .table-header.header-mini { background-color: var(--color-mini); }
+     .table-header.header-basic { background-color: var(--color-basic); }
+     .table-header.header-professional { background-color: var(--color-professional); }
+     .table-header.header-premium { background-color: var(--color-premium); }
+
+     .table-header-placeholder { background-color: #f8f9fa; }
+
+    .service-name {
+        justify-content: flex-start;
+        text-align: left;
+        font-weight: 600;
+        background-color: #f8f9fa;
+        color: #202124;
+    }
+    .service-sub-name {
+        justify-content: flex-start;
+        text-align: left;
+        padding-left: 30px !important;
+        font-weight: 400;
+    }
+
+    .table-cell .fa-times { color: #aaa; }
+    .table-cell .fa-check { color: var(--primary-color); }
+    .table-price {
+        font-weight: 700;
+        font-size: 1.2em !important;
+        color: var(--text-color);
+    }
+    .table-footer {
+        font-weight: 600;
+        background-color: #f1f3f4;
+    }
+     .table-select {
+        cursor: pointer;
+        font-weight: 600;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        gap: 8px;
+     }
+     .table-select input[type="checkbox"] { width: 1.3em; height: 1.3em; }
+
+    .flexible-services-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 15px;
+    }
+    .service-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fff;
+        padding: 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        font-size: 0.95em;
+        cursor: pointer;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .service-item:hover {
+        border-color: var(--primary-color);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .service-item input[type="checkbox"] {
+      width: 1.3em;
+      height: 1.3em;
+      flex-shrink: 0;
+    }
+    .service-item .price-note {
+      margin-left: auto;
+      font-weight: 600;
+      color: var(--text-color);
+      white-space: nowrap;
+      background: #e9ecef;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    .service-item-tag {
+        font-size: 0.8em;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 12px;
+        color: #fff;
+    }
+    .tag-basic { background-color: var(--color-basic); }
+    .tag-professional { background-color: var(--color-professional); }
+    .tag-premium { background-color: var(--color-premium); }
+    .tag-mini { background-color: var(--color-mini); color: var(--text-color); }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header><h1><i class="fas fa-chart-pie"></i> Vizuální Analýza GMF</h1></header>
+    <section id="search-section" class="page card">
+      <div class="search-container">
+        <input type="text" id="client-url" placeholder="Vložte URL adresu z Google Map..." required>
+        <button type="button" id="fetch-from-url-btn" class="btn"><i class="fas fa-search"></i> Analyzuj</button>
+      </div>
+    </section>
+    <div id="loading-spinner" class="spinner hidden"><i class="fas fa-spinner fa-spin fa-3x" style="color:var(--primary-color)"></i></div>
+    <section id="results-section" class="page hidden">
+      <div id="profile-header"></div>
+      <div id="verification-warning" class="hidden"></div>
+      <div class="results-layout">
+        <div class="main-info">
+          <div id="score-widget" class="widget"></div>
+          <div id="manual-input-widget" class="widget"></div>
+          <div id="description-widget" class="widget"></div>
+          <div id="contact-widget" class="widget"></div>
+          <div id="hours-widget" class="widget"></div>
+        </div>
+        <div class="visual-info">
+          <div id="map-container" class="widget"></div>
+          <div id="street-view-container" class="widget"></div>
+          <div id="photos-container" class="widget"></div>
+          <div id="reviews-widget" class="widget"></div>
+        </div>
+      </div>
+      <div class="step-footer" style="justify-content: flex-end;">
+        <button type="button" id="compare-btn" class="btn btn-secondary"><i class="fas fa-balance-scale"></i> Porovnat s konkurencí</button>
+      </div>
+    </section>
+    <section id="competitors-section" class="page card hidden">
+      <h3 class="competitors-header"><i class="fas fa-users"></i> Porovnání s konkurencí <span id="comp-category-pill" class="category-pill"></span></h3>
+      <p class="note">U každé firmy upravte přepínače (Ověřený, Příspěvky, Produkty, Virtuální prohlídka). Žebříček se přepočítá automaticky.</p>
+      <div class="search-container" style="margin-top: 15px; margin-bottom: 15px;">
+        <input type="text" id="competitor-url" placeholder="Nebo vložte URL přímého konkurenta...">
+        <button type="button" id="add-competitor-btn" class="btn btn-secondary"><i class="fas fa-plus"></i> Přidat</button>
+      </div>
+      <div id="competitors-loading" class="spinner hidden"><i class="fas fa-spinner fa-spin fa-2x" style="color:var(--secondary-color)"></i></div>
+      <div class="competitors-columns">
+        <div class="widget">
+            <h3><i class="fas fa-chart-bar"></i> Srovnání s konkurencí</h3>
+            <h4 style="margin-top:20px; margin-bottom:10px; font-weight:500;">Celkové skóre optimalizace</h4>
+            <div id="competitors-score-rank" class="rank-list"></div>
+            <hr style="margin: 25px 0; border: none; border-top: 1px solid var(--border-color);">
+            <h4 style="margin-top:20px; margin-bottom:10px; font-weight:500;">Průměrné hodnocení (recenze)</h4>
+            <div id="competitors-rating-rank" class="rank-list"></div>
+        </div>
+        <div class="widget">
+          <h3><i class="fas fa-list-ul"></i> Seznam konkurentů</h3>
+          <div id="competitors-list" class="competitors-list"></div>
+        </div>
+      </div>
+       <div class="step-footer" style="justify-content: space-between; margin-top: 25px;">
+        <button type="button" id="back-to-analysis-btn" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Zpět na analýzu</button>
+        <button type="button" id="propose-solution-btn" class="btn"><i class="fas fa-lightbulb"></i> Vytvořit návrh řešení</button>
+      </div>
+    </section>
+    <section id="solution-section" class="page card hidden">
+        <div id="solution-content"></div>
+        <div class="step-footer" style="justify-content: space-between; margin-top: 25px;">
+            <button type="button" id="back-to-competitors-btn" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Zpět na srovnání</button>
+            <button type="button" id="go-to-offer-section-btn" class="btn"><i class="fas fa-file-invoice-dollar"></i> Cenová nabídka</button>
+        </div>
+    </section>
+
+    <section id="offer-section" class="page card hidden">
+        <div id="offer-content">
+            <h3><i class="fas fa-file-invoice-dollar"></i> Cenová nabídka</h3>
+
+            <div class="offer-category">
+                <h4 class="offer-subtitle">Zvýhodněné balíčky</h4>
+                <div class="comparison-table-wrapper">
+                    <div class="comparison-table">
+                        <div class="table-header-placeholder"></div>
+                        <div class="table-header header-mini">MINI</div>
+                        <div class="table-header header-basic">BASIC</div>
+                        <div class="table-header header-professional">PROFESSIONAL</div>
+                        <div class="table-header header-premium">INDIVIDUAL</div>
+
+                        <div class="service-name">Optimalizace profilu</div>
+                        <div class="table-cell"><i class="fas fa-check"></i></div>
+                        <div class="table-cell"><i class="fas fa-check"></i></div>
+                        <div class="table-cell"><i class="fas fa-check"></i></div>
+                        <div class="table-cell">Individuální</div>
+                        
+                        <div class="service-name">Správa firemního profilu</div>
+                        <div class="table-cell"></div><div class="table-cell"></div><div class="table-cell"></div><div class="table-cell"></div>
+                        
+                        <div class="service-sub-name">Novinky / měsíc</div>
+                        <div class="table-cell">1 ks</div>
+                        <div class="table-cell">4 ks</div>
+                        <div class="table-cell">6 ks</div>
+                        <div class="table-cell">Individuální</div>
+
+                        <div class="service-sub-name">Produktové portfolio / měsíc</div>
+                        <div class="table-cell">5 ks</div>
+                        <div class="table-cell">20 ks</div>
+                        <div class="table-cell">40 ks</div>
+                        <div class="table-cell">Individuální</div>
+                        
+                        <div class="service-name">Google Street View</div>
+                        <div class="table-cell"></div><div class="table-cell"></div><div class="table-cell"></div><div class="table-cell"></div>
+                        
+                        <div class="service-sub-name">Počet kroků</div>
+                        <div class="table-cell">2 - 10</div>
+                        <div class="table-cell">11 - 30</div>
+                        <div class="table-cell">31 - 60</div>
+                        <div class="table-cell">Individuální</div>
+                        
+                        <div class="service-sub-name">Klasické foto</div>
+                        <div class="table-cell">3 ks</div>
+                        <div class="table-cell">10 ks</div>
+                        <div class="table-cell">20 ks</div>
+                        <div class="table-cell">Individuální</div>
+
+                        <div class="service-name">Google Street View AIR</div>
+                        <div class="table-cell"><i class="fas fa-times"></i></div>
+                        <div class="table-cell"><i class="fas fa-check"></i></div>
+                        <div class="table-cell"><i class="fas fa-check"></i></div>
+                        <div class="table-cell">Individuální</div>
+
+                        <div class="service-sub-name">Klasické foto</div>
+                        <div class="table-cell"><i class="fas fa-times"></i></div>
+                        <div class="table-cell">6 - 15 ks</div>
+                        <div class="table-cell">16 - 25 ks</div>
+                        <div class="table-cell">Individuální</div>
+                        
+                        <div class="service-sub-name">360° foto</div>
+                        <div class="table-cell"><i class="fas fa-times"></i></div>
+                        <div class="table-cell">6 ks</div>
+                        <div class="table-cell">12 ks</div>
+                        <div class="table-cell">Individuální</div>
+
+                        <div class="service-sub-name">Video</div>
+                        <div class="table-cell"><i class="fas fa-times"></i></div>
+                        <div class="table-cell">2x do 30 sec</div>
+                        <div class="table-cell">6x do 30 sec</div>
+                        <div class="table-cell">Individuální</div>
+
+                        <div class="table-footer service-name">CENA</div>
+                        <div class="table-footer table-price">19 900 Kč</div>
+                        <div class="table-footer table-price">28 900 Kč</div>
+                        <div class="table-footer table-price">39 900 Kč</div>
+                        <div class="table-footer table-price">Individuální</div>
+                        
+                        <div class="table-footer service-name"></div>
+                        <div class="table-footer"><label class="table-select"><input type="checkbox" name="package_mini"> Vybrat</label></div>
+                        <div class="table-footer"><label class="table-select"><input type="checkbox" name="package_basic"> Vybrat</label></div>
+                        <div class="table-footer"><label class="table-select"><input type="checkbox" name="package_professional"> Vybrat</label></div>
+                        <div class="table-footer"><label class="table-select"><input type="checkbox" name="package_premium"> Vybrat</label></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="offer-category">
+                <h4 class="offer-subtitle">Jednotlivé služby</h4>
+                
+                <h5>Google Moje Firma</h5>
+                <div class="flexible-services-grid" style="margin-bottom: 25px;">
+                    <label class="service-item"><input type="checkbox" name="gmf_optimize_full"> Optimalizace vč. roční správy <span class="price-note">2 990 Kč</span></label>
+                    <label class="service-item"><input type="checkbox" name="gmf_optimize_one"> Optimalizace bez roční správy <span class="price-note">4 990 Kč</span></label>
+                    <label class="service-item"><input type="checkbox" name="gmf_update"> Úprava firemního profilu <span class="price-note">1 990 Kč</span></label>
+                </div>
+
+                <h5>Google Street View (Virtuální prohlídka)</h5>
+                 <div class="flexible-services-grid" style="margin-top: 10px; margin-bottom: 25px;">
+                    <label class="service-item">
+                        <input type="checkbox" name="gsv_mini">
+                        <span class="service-item-tag tag-mini">MINI</span> 2-10 kroků
+                        <span class="price-note">9 900 Kč</span>
+                    </label>
+                    <label class="service-item">
+                        <input type="checkbox" name="gsv_basic">
+                        <span class="service-item-tag tag-basic">BASIC</span> 11-30 kroků
+                        <span class="price-note">14 900 Kč</span>
+                    </label>
+                    <label class="service-item">
+                        <input type="checkbox" name="gsv_pro">
+                        <span class="service-item-tag tag-professional">PROFI</span> 31-60 kroků
+                        <span class="price-note">19 900 Kč</span>
+                    </label>
+                    <label class="service-item">
+                        <input type="checkbox" name="gsv_ind">
+                        <span class="service-item-tag tag-premium">INDIVIDUAL</span>
+                        <span class="price-note">Individuální</span>
+                    </label>
+                </div>
+                
+                <h5>Doplňkové služby</h5>
+                <div class="flexible-services-grid" style="margin-top: 10px;">
+                    <label class="service-item"><input type="checkbox" name="gsv_air"> Google Street View AIR <span class="price-note">od 5 900 Kč</span></label>
+                    <label class="service-item"><input type="checkbox" name="gsv_car"> Google Street View CAR / HELMA <span class="price-note">od 5 900 Kč</span></label>
+                    <label class="service-item"><input type="checkbox" name="google_ads"> Google Ads (nastavení kampaně) <span class="price-note">4 990 Kč</span></label>
+                    <label class="service-item"><input type="checkbox" name="nfc"> NFC produkty <span class="price-note">Dle nabídky</span></label>
+                </div>
+
+            </div>
+        </div>
+        <div class="step-footer" style="justify-content: space-between; margin-top: 25px;">
+            <button type="button" id="back-to-solution-btn" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Zpět na návrh řešení</button>
+            <button type="button" id="create-summary-btn" class="btn"><i class="fas fa-print"></i> Vytvořit souhrn nabídky</button>
+        </div>
+    </section>
+
+  </div>
+  
+  <div id="map-service-container" style="display:none"></div>
+
+  <script> const API_KEY = "AIzaSyAnwJg7hLl05s-usDuSvrcM3nnu90dRczI"; </script>
+  <script id="google-maps-script" async defer></script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('google-maps-script').src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places,geometry&language=cs&v=beta`;
+  
+    let placesService, streetViewService, currentPlaceDetails = null;
+    let photoUrls = [];
+    let currentPhotoIndex = 0;
+
+    const mainManual = { verified:false, posts:false, products:false, tour:false };
+    const competitorManual = new Map();
+
+    const $ = (s) => document.querySelector(s);
+
+    const safeUrl = (url) => (!url || url.startsWith('http')) ? url : `https://${url}`;
+
+    const categoryTranslations = {
+      restaurant:'Restaurace', cafe:'Kavárna', bar:'Bar', lodging:'Ubytování', hotel:'Hotel',
+      bakery:'Pekárna', grocery_or_supermarket:'Potraviny', beauty_salon:'Salon krásy',
+      car_repair:'Autoopravna', doctor:'Lékař', hospital:'Nemocnice',
+      dump:'Skládka', landfill:'Skládka odpadů', waste_management:'Služby nakládání s odpady',
+      apartment_rental:'Pronájem apartmánu', vacation_rental:'Rekreační ubytování', real_estate_agency:'Realitní kancelář',
+      hair_care:'Kadeřnictví', gym:'Fitness', electronics_store:'Elektro', clothing_store:'Oděvy', shoe_store:'Obuv',
+      shopping_mall:'Nákupní centrum', spa:'Lázně', park:'Park', museum:'Muzeum', tourist_attraction:'Turistická atrakce',
+      point_of_interest:'Zájmové místo', establishment:'Podnik'
+    };
+    const translateCategory = t => categoryTranslations[t] || (t ? t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g,' ') : 'Neznámá');
+    const GENERIC_TYPES = new Set(['point_of_interest','establishment','premise','route','street_address','food']);
+
+    function derivePrimaryAndSecondaryTypes(types) {
+      if (!Array.isArray(types) || !types.length) return { primary:'establishment', secondary:[] };
+      const unique = [...new Set(types)];
+      const nonGeneric = unique.filter(t => !GENERIC_TYPES.has(t));
+      const primary = nonGeneric.length ? nonGeneric[0] : unique[0];
+      const secondary = unique.filter(t => t!==primary);
+      return { primary, secondary };
+    }
+
+    function initializeGoogleService() {
+      if (window.google?.maps?.places) {
+        placesService = new google.maps.places.PlacesService($('#map-service-container'));
+        streetViewService = new google.maps.StreetViewService();
+      } else { setTimeout(initializeGoogleService, 200); }
+    }
+
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(page => {
+            page.classList.add('hidden');
+            page.classList.remove('visible');
+        });
+        if (pageId) {
+            const pageToShow = $(`#${pageId}`);
+            if (pageToShow) {
+                pageToShow.classList.remove('hidden');
+                setTimeout(() => pageToShow.classList.add('visible'), 10);
+            }
+        }
+    }
+    
+    async function handleAnalysis() {
+        const url = $('#client-url').value.trim();
+        if (!/google\.com\/maps\/place\//.test(url)) return alert('Prosím, vložte platnou URL.');
+        if (!placesService) return alert('Služby Google nejsou připraveny.');
+
+        $('#loading-spinner').classList.remove('hidden');
+        showPage(null); // Hide all pages during load
+        
+        const fetchBtn = $('#fetch-from-url-btn');
+        fetchBtn.disabled = true;
+        fetchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzuji...';
+
+        try {
+            const placeDetails = await getPlaceDetailsFromUrl(url);
+            currentPlaceDetails = placeDetails;
+            renderVerificationWarning();
+            mainManual.verified = true;
+            mainManual.posts = false;
+            mainManual.products = false;
+            mainManual.tour = false;
+
+            renderManualInputWidget();
+            $('#check-verified').checked = mainManual.verified;
+            $('#check-posts').checked = mainManual.posts;
+            $('#check-products').checked = mainManual.products;
+            $('#check-tour').checked = mainManual.tour;
+
+            renderProfileHeader(placeDetails);
+            renderDescriptionWidget(placeDetails);
+            renderContactWidget(placeDetails);
+            renderHoursWidget(placeDetails);
+            renderMap(placeDetails);
+            renderStreetView(placeDetails);
+            renderPhotos(placeDetails);
+            renderReviewsWidget(placeDetails);
+
+            recalculateAndRenderScore();
+            
+            $('#loading-spinner').classList.add('hidden');
+            showPage('results-section');
+
+        } catch (e) {
+            $('#loading-spinner').classList.add('hidden');
+            showPage('search-section');
+            alert(e.message || 'Došlo k chybě.');
+        } finally {
+            fetchBtn.disabled = false;
+            fetchBtn.innerHTML = '<i class="fas fa-search"></i> Analyzuj';
+        }
+    }
+
+    async function getPlaceDetailsFromUrl(url) {
+      const nameMatch = url.match(/\/maps\/place\/([^\/@]+)/i);
+      const name = nameMatch ? decodeURIComponent(nameMatch[1].replace(/\+/g, ' ')) : null;
+      if (!name) throw new Error('Z URL se nepodařilo extrahovat název firmy.');
+      return new Promise((resolve, reject) => {
+        placesService.findPlaceFromQuery({ query: name, fields: ['place_id'] }, (results, status) => {
+          if (status === google.maps.places.PlacesServiceStatus.OK && results?.[0]) {
+            const fields = [
+              'place_id','name','formatted_address','rating','user_ratings_total','types','url',
+              'geometry','opening_hours','website','formatted_phone_number','photos', 
+              'reviews','business_status','price_level','editorial_summary',
+              'delivery','dine_in','takeout','reservable','wheelchair_accessible_entrance'
+            ];
+            placesService.getDetails({ placeId: results[0].place_id, fields }, (details, detailStatus) => {
+              if (detailStatus === google.maps.places.PlacesServiceStatus.OK) resolve(details);
+              else reject(new Error('Nepodařilo se načíst detaily firmy.'));
+            });
+          } else reject(new Error(`Firma "${name}" nebyla nalezena.`));
+        });
+      });
+    }
+
+    // ---------- KONKURENCE ----------
+    function metersToKm(m){ return (m/1000).toFixed(m>=10000?0:1) + ' km'; }
+    function computeDistance(aLatLng, bLatLng){
+      try { return google.maps.geometry.spherical.computeDistanceBetween(aLatLng, bLatLng); }
+      catch(e){ return Number.POSITIVE_INFINITY; }
+    }
+    
+    async function findCompetitors(placeDetails){
+      const loc = placeDetails.geometry?.location;
+      if (!loc) return [];
+      const { primary, secondary } = derivePrimaryAndSecondaryTypes(placeDetails.types || []);
+      const clientId = placeDetails.place_id;
+      const want = 3;
+      const pool = new Map();
+
+      const addResultsToPool = (results) => {
+        if (!Array.isArray(results)) return;
+        results.forEach(p => { 
+          if (p.place_id !== clientId) pool.set(p.place_id, p); 
+        });
+      };
+
+      const isPrimaryGeneric = GENERIC_TYPES.has(primary);
+      if (!isPrimaryGeneric) {
+        const byPrimaryType = await new Promise(r => placesService.nearbySearch({ location: loc, type: primary, rankBy: google.maps.places.RankBy.DISTANCE }, (res, s) => r(s === "OK" ? res : [])));
+        addResultsToPool(byPrimaryType);
+      }
+
+      if (pool.size < want) {
+         const byName = await new Promise(r => placesService.textSearch({ query: placeDetails.name, location: loc, radius: 50000 }, (res, s) => r(s === "OK" ? res : [])));
+         addResultsToPool(byName);
+      }
+
+      if (pool.size < want) {
+          for (const t of secondary) {
+              if (GENERIC_TYPES.has(t)) continue;
+              const bySecondaryType = await new Promise(r => placesService.nearbySearch({ location: loc, type: t, rankBy: google.maps.places.RankBy.DISTANCE }, (res, s) => r(s === "OK" ? res : [])));
+              addResultsToPool(bySecondaryType);
+              if (pool.size >= want + 5) break;
+          }
+      }
+      
+      if (pool.size < want && !isPrimaryGeneric) {
+        const kw = translateCategory(primary);
+        const byKeyword = await new Promise(r => placesService.textSearch({ query: kw, location: loc, radius: 50000 }, (res, s) => r(s === "OK" ? res : [])));
+        addResultsToPool(byKeyword);
+      }
+
+      if (pool.size < want) {
+          const anyNearby = await new Promise((resolve) => {
+              const req = { location: loc, radius: 50000 };
+              placesService.nearbySearch(req, (results, status) => {
+                  resolve((status === google.maps.places.PlacesServiceStatus.OK && results) ? results : []);
+              });
+          });
+          addResultsToPool(anyNearby);
+      }
+
+      const all = Array.from(pool.values())
+        .map(p => ({ ...p, _distance: computeDistance(loc, p.geometry?.location) }))
+        .sort((a,b) => a._distance - b._distance)
+        .slice(0, want);
+
+      const fields = [
+        'place_id','name','formatted_address','rating','user_ratings_total','types','url',
+        'geometry','opening_hours','website','formatted_phone_number','photos',
+        'reviews','business_status','price_level','editorial_summary',
+        'delivery','dine_in','takeout','reservable','wheelchair_accessible_entrance'
+      ];
+      const detailPromises = all.map(item => new Promise((resolve) => {
+        placesService.getDetails({ placeId: item.place_id, fields }, (details, st) => {
+          if (st === google.maps.places.PlacesServiceStatus.OK && details) {
+            resolve({ ...details, _distance: item._distance });
+          } else { resolve(item); }
+        });
+      }));
+      return Promise.all(detailPromises);
+    }
+
+    function renderCompetitorsList(list){
+      const container = $('#competitors-list');
+      if (!list?.length){ container.innerHTML = '<p>Žádní konkurenti nebyli nalezeni nebo přidáni.</p>'; return; }
+
+      const html = list.map(c => {
+        if (!competitorManual.has(c.place_id)) {
+          competitorManual.set(c.place_id, { verified:false, posts:false, products:false, tour:false });
+        }
+        const m = competitorManual.get(c.place_id);
+        const rating = (typeof c.rating === 'number')
+          ? `${'★'.repeat(Math.round(c.rating))}${'☆'.repeat(5-Math.round(c.rating))} <strong>${c.rating.toFixed(1)}</strong>`
+          : 'N/A';
+        const dist = Number.isFinite(c._distance) ? metersToKm(c._distance) : '—';
+        const addr = c.formatted_address || c.vicinity || '';
+        
+        const mapsUrl = c.place_id ? `https://www.google.com/maps/place/?q=place_id:${c.place_id}` : '#';
+        const searchUrl = `https://www.google.com/search?q=${encodeURIComponent((c.name || '') + ' ' + (addr || ''))}`;
+
+        const chips = [];
+        if (c.reservable) chips.push('<span class="category-pill">Rezervace</span>');
+        if (c.delivery)   chips.push('<span class="category-pill">Rozvoz</span>');
+        if (c.takeout)    chips.push('<span class="category-pill">S sebou</span>');
+        if (c.dine_in)    chips.push('<span class="category-pill">Posezení</span>');
+
+        return `
+          <div class="competitor-card" data-pid="${c.place_id}">
+            <button class="delete-competitor-btn" data-pid="${c.place_id}" title="Odstranit"><i class="fas fa-times-circle"></i></button>
+            <div class="comp-title">${c.name || 'Neznámý podnik'}</div>
+            ${chips.length ? `<div class="comp-meta" style="gap:6px;">${chips.join('')}</div>` : ''}
+            <div class="comp-meta">
+              <span><i class="fas fa-star" style="color:var(--star-color)"></i> ${rating}</span>
+              <span><i class="fas fa-comment"></i> ${c.user_ratings_total || 0} recenzí</span>
+              <span><i class="fas fa-route"></i> ${dist}</span>
+            </div>
+            <div class="comp-meta"><i class="fas fa-map-marker-alt"></i> ${addr}</div>
+            
+            <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <a href="${mapsUrl}" target="_blank" rel="noopener" class="btn btn-secondary" style="flex: 1; font-size: 13px; padding: 6px 12px;"><i class="fas fa-map-marked-alt"></i> Mapy</a>
+                <a href="${searchUrl}" target="_blank" rel="noopener" class="btn" style="flex: 1; font-size: 13px; padding: 6px 12px; background-color:#4285F4;"><i class="fas fa-search"></i> Google</a>
+            </div>
+
+            <div class="comp-controls" style="margin-top: 15px;">
+              <label class="control"><input type="checkbox" class="comp-toggle" data-key="verified" ${m.verified?'checked':''}> Ověřený</label>
+              <label class="control"><input type="checkbox" class="comp-toggle" data-key="posts" ${m.posts?'checked':''}> Příspěvky</label>
+              <label class="control"><input type="checkbox" class="comp-toggle" data-key="products" ${m.products?'checked':''}> Produkty</label>
+              <label class="control"><input type="checkbox" class="comp-toggle" data-key="tour" ${m.tour?'checked':''}> Virtuální prohlídka</label>
+            </div>
+          </div>`;
+      }).join('');
+      container.innerHTML = html;
+    }
+
+    function renderCompetitorsScoreRank(ranked){
+      const container = $('#competitors-score-rank');
+      if (!container) return;
+      
+      const html = ranked.map((item, index) => {
+        const isClient = !!item._isClient;
+        const displayName = item.name.length > 30 ? item.name.substring(0, 27) + '...' : item.name;
+        const nameDisplay = isClient ? `<strong>${displayName} (Vy)</strong>` : displayName;
+        
+        return `
+          <div class="rank-item">
+            <div class="rank-head">
+              <span>${index + 1}. ${nameDisplay}</span>
+              <span><strong>${item._score}%</strong></span>
+            </div>
+            <div class="rank-bar ${isClient ? 'is-client' : ''}">
+              <span style="width: 0;" data-width="${item._score}%"></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      container.innerHTML = html;
+
+      setTimeout(() => {
+        container.querySelectorAll('.rank-bar span').forEach(span => {
+          span.style.width = span.dataset.width;
+        });
+      }, 100);
+    }
+    
+    function renderCompetitorsRatingRank(ranked){
+      const container = $('#competitors-rating-rank');
+      if (!container) return;
+
+      const html = ranked.map((item, index) => {
+        const isClient = !!item._isClient;
+        const barWidth = ((item._rating || 0) / 5) * 100;
+        const displayName = item.name.length > 30 ? item.name.substring(0, 27) + '...' : item.name;
+        const nameDisplay = isClient ? `<strong>${displayName} (Vy)</strong>` : displayName;
+
+        return `
+          <div class="rank-item">
+            <div class="rank-head">
+              <span>${index + 1}. ${nameDisplay}</span>
+              <span><strong>${(item._rating || 0).toFixed(1)} ★</strong></span>
+            </div>
+            <div class="rank-bar ${isClient ? 'is-client' : ''}">
+              <span style="width: 0;" data-width="${barWidth}%"></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      container.innerHTML = html;
+      
+      setTimeout(() => {
+        container.querySelectorAll('.rank-bar span').forEach(span => {
+          span.style.width = span.dataset.width;
+        });
+      }, 100);
+    }
+
+
+    function recalculateAndRenderScore() {
+        if (!currentPlaceDetails) return;
+        const scoreData = calculateOptimizationScore(currentPlaceDetails, mainManual);
+        renderScoreWidget(scoreData);
+        $('#verification-warning').classList.toggle('hidden', !!mainManual.verified);
+        if (!$('#competitors-section').classList.contains('hidden')) {
+          updateRankingOnly();
+        }
+        const solutionSection = $('#solution-section');
+        if (!solutionSection.classList.contains('hidden')) {
+            $('#solution-content').innerHTML = generateSolutionProposal();
+        }
+    }
+    
+    function calculateOptimizationScore(d, manualInputs) {
+        let score = 0;
+        const breakdown = [];
+        const pointsConfig = {
+            verified: 20, reviewsCount: 10, rating: 10, photosCount: 10, ownerPhotos: 5,
+            posts: 10, description: 5, products: 5, website: 5, phone: 5, hours: 5, tour: 5, attributes: 5,
+        };
+
+        const addPoints = (condition, key, textGained, textMissed) => {
+            const points = pointsConfig[key];
+            if (condition) {
+                score += points;
+                breakdown.push({ points, text: textGained, earned: true });
+            } else {
+                breakdown.push({ points, text: textMissed, earned: false });
+            }
+        };
+
+        addPoints(manualInputs.verified, 'verified', `Profil je ověřený majitelem`, `Profil NENÍ ověřený (kritické!)`);
+        addPoints(!!d.website, 'website', `Vyplněná webová stránka`, `Chybí webová stránka`);
+        addPoints(!!d.formatted_phone_number, 'phone', `Vyplněné telefonní číslo`, `Chybí telefonní číslo`);
+        addPoints(!!d.opening_hours?.weekday_text?.length, 'hours', `Vyplněná otevírací doba`, `Chybí otevírací doba`);
+
+        const reviews = d.user_ratings_total || 0;
+        const rating = d.rating || 0;
+        
+        if (reviews >= 50) {
+            score += pointsConfig.reviewsCount;
+            breakdown.push({ points: pointsConfig.reviewsCount, text: 'Vynikající počet recenzí (50+)', earned: true });
+        } else if (reviews >= 10) {
+            score += pointsConfig.reviewsCount / 2;
+            breakdown.push({ points: pointsConfig.reviewsCount / 2, text: `Dobrý počet recenzí (10+)`, earned: true });
+        } else {
+            breakdown.push({ points: pointsConfig.reviewsCount, text: 'Nedostatečný počet recenzí (<10)', earned: false });
+        }
+        
+        if (rating >= 4.5) {
+            score += pointsConfig.rating;
+            breakdown.push({ points: pointsConfig.rating, text: 'Vynikající hodnocení (4.5+)', earned: true });
+        } else if (rating >= 4.0) {
+            score += pointsConfig.rating / 2;
+            breakdown.push({ points: pointsConfig.rating / 2, text: `Dobré hodnocení (4.0+)`, earned: true });
+        } else {
+            breakdown.push({ points: pointsConfig.rating, text: 'Nízké nebo žádné hodnocení (<4.0)', earned: false });
+        }
+
+        const photos = d.photos?.length || 0;
+        if (photos >= 20) {
+            score += pointsConfig.photosCount;
+            breakdown.push({ points: pointsConfig.photosCount, text: 'Vynikající fotogalerie (20+)', earned: true });
+        } else if (photos >= 5) {
+            score += pointsConfig.photosCount / 2;
+            breakdown.push({ points: pointsConfig.photosCount / 2, text: `Základní fotogalerie (5+)`, earned: true });
+        } else {
+            breakdown.push({ points: pointsConfig.photosCount, text: 'Nedostatek fotografií (<5)', earned: false });
+        }
+
+        addPoints(hasOwnerPhotos(d), 'ownerPhotos', 'Fotografie od vlastníka', 'Chybí fotky od vlastníka');
+        addPoints(manualInputs.posts, 'posts', 'Aktivní využívání Příspěvků', 'Chybí Příspěvky (Google Posts)');
+        addPoints(manualInputs.products, 'products', 'Vyplněné Produkty/Služby', 'Chybí Produkty/Služby');
+        addPoints(!!d.editorial_summary?.overview, 'description', 'Vyplněný popis firmy (shrnutí)', 'Chybí popis firmy');
+        addPoints(manualInputs.tour, 'tour', 'Má virtuální prohlídku', 'Chybí virtuální prohlídka');
+        const hasAnyAttribute = ['delivery','takeout','dine_in','reservable','wheelchair_accessible_entrance'].some(k => d[k] === true);
+        addPoints(hasAnyAttribute, 'attributes', 'Vyplněné atributy a služby', 'Chybí atributy (např. rozvoz)');
+        
+        return { score: Math.round(score), breakdown };
+    }
+
+    function hasOwnerPhotos(d){
+        const name = d.name || '';
+        const ownerHint = /\b(owner|by owner|vlastnik|majitel)\b/i;
+        for (let i=0; i < Math.min(d.photos?.length || 0, 10); i++){
+            const atts = d.photos[i].html_attributions || [];
+            for (const att of atts){
+                const cleanAtt = att.replace(/<[^>]*>?/gm, '');
+                if (ownerHint.test(cleanAtt) || cleanAtt.toLowerCase().includes(name.toLowerCase())) return true;
+            }
+        }
+        return false;
+    }
+    
+    function renderScoreWidget({ score, breakdown }) {
+        const earnedItems = breakdown.filter(i => i.earned);
+        const missedItems = breakdown.filter(i => !i.earned);
+        const renderList = (items, earned) => items.map(item => `<li><i class="fas ${earned ? 'fa-check-circle' : 'fa-times-circle'}"></i> <strong>+${item.points.toLocaleString('cs-CZ')} bodů:</strong> ${item.text}</li>`).join('');
+        $('#score-widget').innerHTML = `<h3><i class="fas fa-tachometer-alt"></i> Skóre Optimalizace Profilu</h3> <div class="score-widget-content"> <div class="score-circle"> <span class="score-value">${score}%</span> </div><div class="score-details"> <p>Skóre odráží kompletnost a aktivitu profilu.</p><details> <summary>Zobrazit detailní rozpis bodů</summary> <h4><i class="fas fa-check-circle"></i> Získáno</h4> <ul>${renderList(earnedItems, true)}</ul> <h4><i class="fas fa-times-circle"></i> Příležitosti ke zlepšení</h4> <ul>${renderList(missedItems, false)}</ul> </details> </div></div>`;
+        setTimeout(() => { $('.score-circle').style.background = `conic-gradient(var(--primary-color) ${score * 3.6}deg, #e9ecef ${score * 3.6}deg)`; }, 100);
+    }
+    function renderManualInputWidget(){
+        $('#manual-input-widget').innerHTML = `
+            <h3><i class="fas fa-edit"></i> Ruční doplnění a ověření</h3>
+            <div class="manual-input-group">
+                <input type="checkbox" id="check-verified">
+                <label for="check-verified"><strong>Profil je ověřený</strong> (nemá tlačítko "Nárokovat firmu")</label>
+            </div>
+            <hr>
+            <div class="manual-input-group">
+                <input type="checkbox" id="check-posts">
+                <label for="check-posts">Profil aktivně využívá <strong>Příspěvky</strong></label>
+            </div>
+            <div class="manual-input-group">
+                <input type="checkbox" id="check-products">
+                <label for="check-products">Profil má vyplněné <strong>Produkty</strong></label>
+            </div>
+            <div class="manual-input-group">
+                <input type="checkbox" id="check-tour">
+                <label for="check-tour">Profil má <strong>virtuální prohlídku</strong> (Street View)</label>
+            </div>`;
+    }
+    function renderVerificationWarning() {
+        $('#verification-warning').innerHTML = `
+            <h2><i class="fas fa-exclamation-triangle"></i> Kritické varování: Profil není ověřený!</h2>
+            <p>Tento firemní profil není nárokovaný svým majitelem. To představuje vážná rizika:</p>
+            <ul>
+                <li><strong>Riziko převzetí konkurencí:</strong> Kdokoliv může profil nárokovat a změnit jeho údaje, nebo ho označit jako trvale zrušený.</li>
+                <li><strong>Nemožnost správy:</strong> Majitel nemůže upravovat informace, reagovat na recenze ani komunikovat se zákazníky.</li>
+                <li><strong>Snížená důvěryhodnost a viditelnost:</strong> Google upřednostňuje ověřené profily, tento profil má výrazně nižší šanci na dobré umístění.</li>
+            </ul>
+            <p><strong>Doporučení:</strong> Okamžitě zahájit proces ověření profilu je absolutní prioritou.</p>`;
+    }
+    function renderProfileHeader(d) {
+        const mapsUrl = d.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.name)}&query_place_id=${d.place_id}`;
+        const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(d.name + ' ' + (d.formatted_address || ''))}`;
+        const { primary } = derivePrimaryAndSecondaryTypes(d.types || []);
+        const categoryName = translateCategory(primary);
+
+        $('#profile-header').innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <h2 style="margin: 0; font-size: 1.8em;">${d.name}</h2>
+                        <span class="category-pill">${categoryName}</span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; flex-shrink: 0;">
+                    <a href="${mapsUrl}" target="_blank" rel="noopener" class="btn btn-secondary" style="font-size: 14px; padding: 8px 15px;"><i class="fas fa-map-marked-alt"></i> Otevřít v Mapách</a>
+                    <a href="${searchUrl}" target="_blank" rel="noopener" class="btn" style="background-color:#4285F4; font-size: 14px; padding: 8px 15px;"><i class="fas fa-search"></i> Hledat na Google</a>
+                </div>
+            </div>`;
+    }
+
+    function renderContactWidget(d) {
+        const location = d.geometry.location;
+        const chips = [];
+        if (d.reservable) chips.push('<span class="category-pill">Rezervace</span>');
+        if (d.delivery)   chips.push('<span class="category-pill">Rozvoz</span>');
+        if (d.takeout)    chips.push('<span class="category-pill">S sebou</span>');
+        if (d.dine_in)    chips.push('<span class="category-pill">Posezení</span>');
+
+        $('#contact-widget').innerHTML = `
+            <h3><i class="fas fa-address-book"></i> Kontakt</h3>
+            ${chips.length ? `<div style="margin-bottom:8px; display:flex; gap:6px; flex-wrap:wrap;">${chips.join('')}</div>` : ''}
+            <ul>
+              <li><i class="fas fa-map-marker-alt"></i> <a href="${d.url}" target="_blank" rel="noopener">${d.formatted_address||'Adresa neuvedena'}</a></li>
+              <li><i class="fas fa-phone"></i> ${d.formatted_phone_number||'Telefon neuveden'}</li>
+              <li><i class="fas fa-globe"></i> ${d.website?`<a href="${safeUrl(d.website)}" target="_blank" rel="noopener">${d.website}</a>`:'Web neuveden'}</li>
+              <li><i class="fas fa-compass"></i> ${location.lat().toFixed(6)}, ${location.lng().toFixed(6)}</li>
+            </ul>`;
+    }
+    function renderDescriptionWidget(d) {
+        const container = $('#description-widget');
+        let content = `<h3><i class="fas fa-info-circle"></i> Popis</h3>`;
+        if (d.editorial_summary?.overview) content += `<p class="description-text">${d.editorial_summary.overview}</p>`;
+        else content += "<p>Popis není k dispozici.</p>";
+        container.innerHTML = content;
+    }
+    function renderHoursWidget(d) {
+        const hoursHtml = d.opening_hours?.weekday_text?.map(day=>`<li>${day.replace(":",": ")}</li>`).join('')||'<li>Otevírací doba není k dispozici</li>';
+        $('#hours-widget').innerHTML=`<h3><i class="fas fa-clock"></i> Otevírací doba</h3><ul>${hoursHtml}</ul>`;
+    }
+    function renderMap(d) {
+        const container = $('#map-container');
+        container.innerHTML='<h3><i class="fas fa-map"></i> Mapa</h3><div id="profile-map"></div>';
+        if(d.geometry?.location){
+            const map = new google.maps.Map($('#profile-map'),{center:d.geometry.location,zoom:17,disableDefaultUI:true});
+            new google.maps.Marker({position:d.geometry.location,map:map});
+        }
+    }
+    function renderStreetView(d) {
+        const container = $('#street-view-container');
+        container.innerHTML='<h3><i class="fas fa-street-view"></i> Street View</h3><div id="street-view-panorama"></div>';
+        const location = d.geometry.location;
+        streetViewService.getPanorama({location:location,radius:50},async (data,status)=>{
+            if(status==="OK"){
+                new google.maps.StreetViewPanorama($('#street-view-panorama'),{
+                    position:location,
+                    pov:{heading:google.maps.geometry.spherical.computeHeading(data.location.latLng,location),pitch:0},
+                    disableDefaultUI:true,clickToGo:true,addressControl:false
+                });
+            } else {
+                container.innerHTML='<h3><i class="fas fa-street-view"></i> Street View</h3><p>Street View není k dispozici.</p>';
+            }
+        });
+    }
+    function renderPhotos(d) {
+        const container = $('#photos-container');
+        let content = '<h3><i class="fas fa-camera-retro"></i> Fotogalerie</h3>';
+        if (!d.photos?.length) {
+            content += '<p>Žádné fotografie k dispozici.</p>';
+        } else {
+            photoUrls = d.photos.map(p => p.getUrl());
+            content += '<div class="photo-gallery">';
+            d.photos.slice(0, 12).forEach((photo, index) => {
+                content += `<img src="${photo.getUrl({ maxWidth: 100, maxHeight: 100 })}" alt="Fotografie místa" data-index="${index}">`;
+            });
+            content += '</div>';
+            if (d.photos.length > 12) {
+                content += `<p class="gallery-note"><i class="fas fa-info-circle"></i> Zobrazen vzorek 12 fotek. Profil jich obsahuje ${d.photos.length}.</p>`;
+            }
+        }
+        container.innerHTML = content;
+    }
+    function renderReviewsWidget(d) {
+        let content = '<h3><i class="fas fa-star"></i> Nejnovější Recenze</h3>';
+        if (!d.reviews?.length) content += '<p>Žádné recenze k zobrazení.</p>';
+        else {
+            content += d.reviews.slice(0, 3).map(review => `
+                <div class="review-card">
+                    <p class="review-author"><img src="${review.profile_photo_url}" width="30" height="30" style="border-radius:50%"> <strong>${review.author_name}</strong></p>
+                    <p class="rating-line">${'★'.repeat(review.rating)}${'☆'.repeat(5-review.rating)} <small>· ${review.relative_time_description}</small></p>
+                    <p style="font-size:0.9em">${review.text}</p>
+                </div>`).join('');
+        }
+        $('#reviews-widget').innerHTML = content;
+    }
+
+    // --- EVENT LISTENERS ---
+    
+    $('#fetch-from-url-btn').addEventListener('click', handleAnalysis);
+    $('#client-url').addEventListener('keypress', (e) => { if (e.key === 'Enter') handleAnalysis(); });
+
+    let lastCompetitors = [];
+    $('#compare-btn').addEventListener('click', async () => {
+      if (!currentPlaceDetails) return alert('Nejdříve proveďte analýzu profilu.');
+      
+      $('#competitors-loading').classList.remove('hidden');
+      showPage('competitors-section');
+      $('#competitors-score-rank').innerHTML = '';
+      $('#competitors-rating-rank').innerHTML = '';
+      $('#competitors-list').innerHTML = '';
+
+      try {
+        const comps = await findCompetitors(currentPlaceDetails);
+        lastCompetitors = comps; 
+
+        renderCompetitorsList(comps);
+
+        const { primary } = derivePrimaryAndSecondaryTypes(currentPlaceDetails.types || []);
+        $('#comp-category-pill').textContent = translateCategory(primary);
+        updateRankingOnly();
+
+      } catch(err) {
+        alert(err.message || 'Nepodařilo se načíst konkurenci.');
+      } finally {
+        $('#competitors-loading').classList.add('hidden');
+        document.getElementById('competitors-section').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+    $('#back-to-analysis-btn').addEventListener('click', () => showPage('results-section'));
+    $('#back-to-competitors-btn').addEventListener('click', () => showPage('competitors-section'));
+
+
+    $('#add-competitor-btn').addEventListener('click', handleAddCompetitor);
+    async function handleAddCompetitor() {
+        const urlInput = $('#competitor-url');
+        const url = urlInput.value.trim();
+        if (!/google\.com\/maps\/place\//.test(url)) return alert('Prosím, vložte platnou URL konkurenta.');
+        
+        const addBtn = $('#add-competitor-btn');
+        addBtn.disabled = true;
+        addBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        try {
+            const newCompDetails = await getPlaceDetailsFromUrl(url);
+
+            if (newCompDetails.place_id === currentPlaceDetails.place_id) throw new Error("Nelze přidat analyzovanou firmu jako konkurenta.");
+            if (lastCompetitors.some(c => c.place_id === newCompDetails.place_id)) throw new Error("Tento konkurent již v seznamu je.");
+
+            const clientLoc = currentPlaceDetails.geometry?.location;
+            const compLoc = newCompDetails.geometry?.location;
+            if(clientLoc && compLoc){
+                newCompDetails._distance = computeDistance(clientLoc, compLoc);
+            }
+
+            lastCompetitors.push(newCompDetails);
+            
+            if (!competitorManual.has(newCompDetails.place_id)) {
+                competitorManual.set(newCompDetails.place_id, { verified: false, posts: false, products: false, tour: false });
+            }
+
+            renderCompetitorsList(lastCompetitors);
+            updateRankingOnly();
+            
+            urlInput.value = '';
+
+        } catch (e) {
+            alert(e.message || "Nepodařilo se přidat konkurenta.");
+        } finally {
+            addBtn.disabled = false;
+            addBtn.innerHTML = '<i class="fas fa-plus"></i> Přidat';
+        }
+    }
+
+    function handleDeleteCompetitor(pid) {
+        if (!pid) return;
+        
+        lastCompetitors = lastCompetitors.filter(c => c.place_id !== pid);
+        competitorManual.delete(pid);
+        
+        renderCompetitorsList(lastCompetitors);
+        updateRankingOnly();
+    }
+    
+    document.addEventListener('change', (e) => {
+      // Manual inputs for client
+      if (e.target.id === 'check-verified') { mainManual.verified = e.target.checked; recalculateAndRenderScore(); }
+      if (e.target.id === 'check-posts')    { mainManual.posts = e.target.checked;    recalculateAndRenderScore(); }
+      if (e.target.id === 'check-products') { mainManual.products = e.target.checked; recalculateAndRenderScore(); }
+      if (e.target.id === 'check-tour')     { mainManual.tour = e.target.checked;     recalculateAndRenderScore(); }
+      
+      // Manual inputs for competitors
+      if (e.target.classList.contains('comp-toggle')) {
+          const card = e.target.closest('.competitor-card');
+          const pid = card?.getAttribute('data-pid');
+          const key = e.target.getAttribute('data-key');
+          if (!pid || !key) return;
+          const state = competitorManual.get(pid) || { verified:false, posts:false, products:false, tour:false };
+          state[key] = e.target.checked;
+          competitorManual.set(pid, state);
+          updateRankingOnly();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+        const deleteBtn = e.target.closest('.delete-competitor-btn');
+        if (deleteBtn) {
+            const pid = deleteBtn.getAttribute('data-pid');
+            handleDeleteCompetitor(pid);
+        }
+    });
+    
+    function updateRankingOnly(){
+      if (!currentPlaceDetails) return;
+      const data = [];
+      data.push({ 
+        name: currentPlaceDetails.name, 
+        _score: calculateOptimizationScore(currentPlaceDetails, mainManual).score, 
+        _rating: currentPlaceDetails.rating || 0,
+        _isClient: true 
+      });
+
+      for (const c of lastCompetitors){
+        const m = competitorManual.get(c.place_id) || { verified:false, posts:false, products:false, tour:false };
+        const s = calculateOptimizationScore(c, m).score;
+        data.push({ 
+            name: c.name || 'Neznámý', 
+            _score: s, 
+            _rating: c.rating || 0,
+            _isClient: false 
+        });
+      }
+      
+      const scoreRankedData = [...data].sort((a,b) => b._score - a._score);
+      renderCompetitorsScoreRank(scoreRankedData);
+
+      const ratingRankedData = [...data].sort((a,b) => b._rating - a._rating);
+      renderCompetitorsRatingRank(ratingRankedData);
+    }
+    
+     $('#propose-solution-btn').addEventListener('click', () => {
+        showPage('solution-section');
+        $('#solution-content').innerHTML = generateSolutionProposal();
+    });
+    
+     $('#go-to-offer-section-btn').addEventListener('click', () => {
+        showPage('offer-section');
+    });
+    $('#back-to-solution-btn').addEventListener('click', () => showPage('solution-section'));
+    $('#create-summary-btn').addEventListener('click', () => {
+        alert('Tato funkce se připravuje a umožní vytisknout nebo exportovat vybrané položky.');
+    });
+
+
+    function generateSolutionProposal() {
+        if (!currentPlaceDetails) return '';
+
+        const d = currentPlaceDetails;
+        const m = mainManual;
+        
+        let strengths = [];
+        let opportunities = [];
+
+        // 1. Ověření
+        if (m.verified) {
+            strengths.push({ title: 'Profil je ověřený', text: 'Výborně! Váš profil je ověřený, což je základní kámen důvěryhodnosti a umožňuje vám spravovat všechny informace. Google uvádí, že ověřené firmy mají u zákazníků <strong>2.7x větší pravděpodobnost</strong>, že budou považovány za seriózní.' });
+        } else {
+            opportunities.push({ title: 'Chybí ověření profilu (Kritické!)', text: 'Váš profil si může nárokovat kdokoliv (včetně konkurence), měnit v něm údaje nebo ho dokonce označit za zrušený. Bez ověření nemůžete reagovat na recenze ani využívat další funkce. <strong>Doporučení:</strong> Okamžitě proveďte proces ověření a získejte plnou kontrolu nad svým profilem.' });
+        }
+
+        // 2. Kompletnost základních údajů
+        if (d.website) {
+            strengths.push({ title: 'Vyplněná webová stránka', text: 'Skvělé, máte uvedenou webovou stránku. Profily s webem získávají podle Googlu <strong>až o 25-35 % více prokliků</strong>. Zákazníci tak mají snadnou cestu k dalším informacím.' });
+        } else {
+            opportunities.push({ title: 'Chybí webová stránka', text: 'Web je klíčovým zdrojem informací a důvěryhodnosti. Bez něj přicházíte o zákazníky, kteří si chtějí ověřit detaily. <strong>Doporučení:</strong> Ujistěte se, že je vaše webová stránka v profilu správně vyplněna.' });
+        }
+        if (d.formatted_phone_number) {
+            strengths.push({ title: 'Vyplněné telefonní číslo', text: 'Máte uvedený telefon, což usnadňuje přímý kontakt. Profily s telefonním číslem mají výrazně vyšší míru konverze (zavolání).' });
+        } else {
+            opportunities.push({ title: 'Chybí telefonní číslo', text: 'Zákazníci vás nemohou rychle kontaktovat. To je jedna z nejčastějších akcí, kterou uživatelé na profilech dělají. <strong>Doporučení:</strong> Doplňte své hlavní telefonní číslo.' });
+        }
+        if (d.opening_hours) {
+            strengths.push({ title: 'Vyplněná otevírací doba', text: 'Správně uvedená otevírací doba je zásadní. Zákazníci vědí, kdy vás mohou navštívit, a Google může vaši firmu doporučit v dotazech jako "otevřeno nyní".' });
+        } else {
+            opportunities.push({ title: 'Chybí otevírací doba', text: 'Zákazníci neví, kdy vás mohou navštívit, což vede k frustraci a ztraceným příležitostem. <strong>Doporučení:</strong> Pečlivě vyplňte otevírací dobu pro všechny dny v týdnu.' });
+        }
+         if (d.editorial_summary?.overview) {
+            strengths.push({ title: 'Vyplněný popis firmy', text: 'Váš profil obsahuje popis, který pomáhá zákazníkům rychle pochopit, co nabízíte. Dobrý popis může zvýšit relevanci vašeho profilu pro vyhledávací dotazy.' });
+        } else {
+            opportunities.push({ title: 'Chybí popis firmy', text: 'Popis firmy je vaše vizitka. Pomáhá Googlu i zákazníkům pochopit, čím se zabýváte. <strong>Doporučení:</strong> Napište stručný a výstižný popis vaší firmy (max 750 znaků), zahrňte klíčová slova.' });
+        }
+
+
+        // 3. Recenze a Důvěra
+        const rating = d.rating || 0;
+        const reviews_count = d.user_ratings_total || 0;
+        if (rating >= 4.0) {
+            strengths.push({ title: 'Vysoké hodnocení z recenzí', text: `Gratulujeme k průměrnému hodnocení <strong>${rating.toFixed(1)} ★</strong>. Vysoké hodnocení je podle studií Googlu jedním z 3 nejdůležitějších faktorů při rozhodování zákazníka.` });
+        } else if (rating > 0) {
+            opportunities.push({ title: 'Nízké průměrné hodnocení', text: `Vaše průměrné hodnocení je <strong>${rating.toFixed(1)} ★</strong>, což může odrazovat až 94 % potenciálních zákazníků, kteří se vyhýbají firmám s hodnocením pod 4 hvězdičky. <strong>Doporučení:</strong> Aktivně pracujte na zlepšení zákaznické zkušenosti a motivujte spokojené klienty k zanechání recenze.` });
+        }
+        if (reviews_count < 10) {
+            opportunities.push({ title: 'Malý počet recenzí', text: `Váš profil má pouze <strong>${reviews_count}</strong> recenzí. Většina zákazníků čte před návštěvou alespoň 10 recenzí, aby si ověřili důvěryhodnost podniku. <strong>Doporučení:</strong> Vytvořte si systém (např. QR kód, odkaz v emailu), jak žádat zákazníky o zanechání recenze.` });
+        } else {
+            strengths.push({ title: 'Dobrý počet recenzí', text: `S <strong>${reviews_count}</strong> recenzemi máte solidní základ, který buduje důvěru u nových zákazníků.` });
+        }
+        
+        // 4. Vizuální obsah
+        const photos_count = d.photos?.length || 0;
+        if (photos_count >= 10) {
+            strengths.push({ title: 'Dostatečný počet fotografií', text: `Máte <strong>${photos_count}</strong> fotografií. Profily s více než 10 fotkami a kvalitními snímky mohou získat <strong>až o 35 % více prokliků na web</strong>. Pokračujte v přidávání aktuálních snímků.` });
+        } else {
+            opportunities.push({ title: 'Nedostatek fotografií', text: `Máte pouze <strong>${photos_count}</strong> fotografií. Podle Googlu jsou fotky druhým nejdůležitějším prvkem profilu hned po recenzích. <strong>Doporučení:</strong> Nahrajte alespoň 10 kvalitních fotek (exteriér, interiér, produkty/služby, tým).` });
+        }
+        if (!hasOwnerPhotos(d)) {
+            opportunities.push({ title: 'Chybí fotky od vlastníka', text: 'Zdá se, že na profilu chybí fotky nahrané přímo vámi. Tyto fotky působí profesionálněji a Google je upřednostňuje. <strong>Doporučení:</strong> Přidejte vlastní kvalitní snímky, které nejlépe reprezentují vaši firmu.' });
+        }
+        if (!m.tour) {
+            opportunities.push({ title: 'Chybí virtuální prohlídka', text: 'Virtuální prohlídka výrazně zvyšuje interakci s profilem. Profily s prohlídkou generují <strong>až 2x větší zájem</strong>. <strong>Doporučení:</strong> Zvažte investici do vytvoření virtuální prohlídky (Street View) vašich prostor.' });
+        }
+
+        // 5. Aktivita a pokročilé funkce
+        if (!m.posts) {
+            opportunities.push({ title: 'Nevyužíváte Příspěvky (Google Posts)', text: 'Příspěvky jsou bezplatný nástroj pro sdílení novinek, akcí a aktualit přímo ve výsledcích vyhledávání. Zvyšují viditelnost a míru prokliku. <strong>Doporučení:</strong> Zkuste alespoň jednou za 1-2 týdny přidat nový příspěvek s atraktivní fotkou a výzvou k akci.' });
+        }
+        if (!m.products) {
+            opportunities.push({ title: 'Chybí sekce Produkty/Služby', text: 'Tato sekce umožňuje přehledně ukázat, co přesně nabízíte, často i s cenami. Je to jako mini-katalog přímo na Googlu. <strong>Doporučení:</strong> Vyplňte své hlavní produkty nebo služby včetně fotek a popisů.' });
+        }
+        const hasAnyAttribute = ['delivery','takeout','dine_in','reservable','wheelchair_accessible_entrance'].some(k => d[k] === true);
+        if (!hasAnyAttribute) {
+            opportunities.push({ title: 'Chybí Atributy', text: 'Atributy (např. "Rozvoz", "Bezbariérový přístup", "Wi-Fi zdarma") pomáhají zákazníkům filtrovat a vybrat si vaši firmu podle specifických potřeb. <strong>Doporučení:</strong> Projděte si všechny dostupné atributy a zaškrtněte ty, které se na vaši firmu vztahují.' });
+        }
+
+        let html = `<h2><i class="fas fa-tasks"></i> Návrh řešení a doporučení</h2><p>Zde je podrobná analýza vašeho firemního profilu s doporučeními pro optimalizaci, založenými na oficiálních datech a doporučeních od společnosti Google.</p>`;
+        if (strengths.length > 0) {
+            html += `<h3><i class="fas fa-check-circle" style="color:var(--primary-color);"></i> Silné stránky vašeho profilu</h3><ul>`;
+            strengths.forEach(s => { html += `<li><strong>${s.title}:</strong> ${s.text}</li>`; });
+            html += `</ul>`;
+        }
+        if (opportunities.length > 0) {
+            html += `<h3><i class="fas fa-exclamation-triangle" style="color:var(--danger-color);"></i> Příležitosti ke zlepšení</h3><ul>`;
+            opportunities.forEach(o => { html += `<li><strong>${o.title}:</strong> ${o.text}</li>`; });
+            html += `</ul>`;
+        }
+        html += `<h3><i class="fas fa-chart-line"></i> Shrnutí a očekávané přínosy</h3><p>Komplexní optimalizací vašeho Firemního profilu na Googlu můžete dosáhnout významných obchodních výsledků. Podle oficiálních statistik společnosti Google:</p><ul>
+                      <li>Firmy s kompletním profilem získávají v průměru <strong>7x více kliknutí</strong> než firmy s neúplným profilem.</li>
+                      <li>Profily s fotografiemi obdrží o <strong>42 % více žádostí o trasu</strong> na Mapách Google a o <strong>35 % více prokliků</strong> na webové stránky.</li>
+                      <li>Firmy, které aktivně reagují na recenze, si udržují o <strong>35 % vyšší míru loajality zákazníků</strong>.</li>
+                    </ul><p>Investice času do těchto vylepšení se vám vrátí v podobě lepší viditelnosti ve vyhledávání i v mapách, většího počtu dotazů a v konečném důsledku i vyšších tržeb od lokálních zákazníků.</p>`;
+        return html;
+    }
+    
+    initializeGoogleService();
+    showPage('search-section'); // Show initial page on load
+  });
+  </script>
+</body>
+</html>
+
